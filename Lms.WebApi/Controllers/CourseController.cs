@@ -1,6 +1,7 @@
 using Lms.WebApi.Data;
 using Lms.WebApi.Dtos;
 using Lms.WebApi.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -60,6 +61,7 @@ public class CourseController : ControllerBase
         return Ok(course);
     }
 
+    [Authorize(Roles = nameof(UserRole.Admin))]
     [HttpPost]
     public async Task<ActionResult<CourseDetailsDto>> Create(CreateCourseDto dto)
     {
@@ -81,6 +83,7 @@ public class CourseController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = course.Id }, result);
     }
 
+    [Authorize(Roles = nameof(UserRole.Admin))]
     [HttpPut("{id}")]
     public async Task<ActionResult<CourseDetailsDto>> Update(Guid id, UpdateCourseDto dto)
     {
@@ -96,6 +99,7 @@ public class CourseController : ControllerBase
         return await GetById(id);
     }
 
+    [Authorize(Roles = nameof(UserRole.Admin))]
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(Guid id)
     {

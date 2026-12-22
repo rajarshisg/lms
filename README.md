@@ -145,8 +145,8 @@ Base URL: `http://localhost:3000`
 | Area                  | Endpoints |
 |-----------------------|-----------|
 | Auth                  | `POST /api/Auth/register`, `POST /api/Auth/login` (public), `GET /api/Auth/me` |
-| Courses               | `GET /api/Course`, `GET /api/Course/{id}`, `POST /api/Course`, `PUT /api/Course/{id}`, `DELETE /api/Course/{id}` |
-| Course contents       | `GET /api/CourseContent/{id}`, `POST /api/CourseContent`, `PUT /api/CourseContent/{id}`, `DELETE /api/CourseContent/{id}` |
+| Courses               | `GET /api/Course`, `GET /api/Course/{id}`, `POST /api/Course` (admin), `PUT /api/Course/{id}` (admin), `DELETE /api/Course/{id}` (admin) |
+| Course contents       | `GET /api/CourseContent/{id}`, `POST /api/CourseContent` (admin), `PUT /api/CourseContent/{id}` (admin), `DELETE /api/CourseContent/{id}` (admin) |
 | Users (admin)         | `GET /api/User`, `GET /api/User/{id}`, `PUT /api/User/{id}`, `DELETE /api/User/{id}` |
 | Enrollments           | `POST /api/CourseEnrollment`, `GET /api/CourseEnrollment/{id}`, `GET /api/CourseEnrollment/me`, `GET /api/CourseEnrollment/course/{courseId}` (admin), `POST /api/CourseEnrollment/{id}/complete`, `DELETE /api/CourseEnrollment/{id}` |
 | Content progress      | `POST /api/CourseContentProgress`, `GET /api/CourseContentProgress/{id}`, `GET /api/CourseContentProgress?enrollmentId=&courseContentId=`, `GET /api/CourseContentProgress/me/course/{courseId}`, `PUT /api/CourseContentProgress/{id}` |
@@ -184,7 +184,6 @@ All primary keys are GUIDs.
 
 ## Known limitations / planned next steps
 
-- [ ] Restrict creating, editing and deleting courses/lessons to Admins in the API (only the UI hides it today)
 - [ ] Return lesson content only to enrolled users, and check mandatory lessons when completing a course
 - [ ] Register page in the UI
 - [ ] Admin assign/unassign *other* users to courses
