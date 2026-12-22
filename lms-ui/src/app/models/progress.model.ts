@@ -14,8 +14,12 @@ export interface CourseContentProgress {
   completedAt: string | null;
 }
 
-export interface SaveCourseContentProgressRequest {
+export interface CreateCourseContentProgressRequest {
   courseContentId: string;
   enrollmentId: string;
+  status: CourseContentProgressStatus;
+}
+
+export interface UpdateCourseContentProgressRequest {
   status: CourseContentProgressStatus;
 }

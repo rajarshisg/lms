@@ -1,41 +1,33 @@
 <section class="container">
-  @if (!userService.selectedUser()) {
-    <div class="empty-state">
-      <h2>Login to see your courses</h2>
-      <p>Select a user from the top right to see the courses you are enrolled in.</p>
-      <a class="browse-link" routerLink="/courses">Browse courses →</a>
+  <div class="page-header">
+    <div>
+      <h1>My Courses</h1>
+      <p class="subtitle">Courses you are enrolled in.</p>
     </div>
-  } @else {
-    <div class="page-header">
-      <div>
-        <h1>My Courses</h1>
-        <p class="subtitle">Courses {{ userService.selectedUser()?.name }} is enrolled in.</p>
-      </div>
-      <span class="count-pill">{{ myCourses().length }} enrolled</span>
-    </div>
+    <span class="count-pill">{{ myCourses().length }} enrolled</span>
+  </div>
 
-    <div class="course-grid">
-      @for (item of myCourses(); track item.enrollment.id) {
-        <a class="course-card" [routerLink]="['/courses', item.course.id]">
-          <div class="course-card-body">
-            <h2>{{ item.course.title }}</h2>
-            <p>{{ item.course.description }}</p>
-          </div>
-          <div class="course-card-footer">
-            @if (item.enrollment.isCompleted) {
-              <span class="status-pill completed">Completed ✓</span>
-            } @else {
-              <span class="status-pill enrolled">In Progress</span>
-            }
-            <span class="view-link">Continue →</span>
-          </div>
-        </a>
-      } @empty {
-        <div class="empty-state">
-          <p>You are not enrolled in any courses yet.</p>
-          <a class="browse-link" routerLink="/courses">Browse courses →</a>
+  <div class="course-grid">
+    @for (item of myCourses(); track item.enrollment.id) {
+      <a class="course-card" [routerLink]="['/courses', item.course.id]">
+        <div class="course-card-body">
+          <h2>{{ item.course.title }}</h2>
+          <p>{{ item.course.description }}</p>
         </div>
-      }
-    </div>
-  }
+        <div class="course-card-footer">
+          @if (item.enrollment.isCompleted) {
+            <span class="status-pill completed">Completed ✓</span>
+          } @else {
+            <span class="status-pill enrolled">In Progress</span>
+          }
+          <span class="view-link">Continue →</span>
+        </div>
+      </a>
+    } @empty {
+      <div class="empty-state">
+        <p>You are not enrolled in any courses yet.</p>
+        <a class="browse-link" routerLink="/courses">Browse courses →</a>
+      </div>
+    }
+  </div>
 </section>

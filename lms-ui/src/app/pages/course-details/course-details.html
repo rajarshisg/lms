@@ -35,7 +35,7 @@
       }
     </header>
 
-    @if (userService.isAdmin()) {
+    @if (authService.isAdmin()) {
       @if (showAddLesson()) {
         <app-add-lesson-form
           [courseId]="c.id"
@@ -62,8 +62,8 @@
                 <button
                   type="button"
                   class="lesson-btn"
-                  [class.active]="!!userService.selectedUser() && !!enrollment() && i === activeIndex()"
-                  [disabled]="!userService.selectedUser() || !enrollment()"
+                  [class.active]="!!enrollment() && i === activeIndex()"
+                  [disabled]="!enrollment()"
                   (click)="selectLesson(i)"
                 >
                   <span class="lesson-num" [class.done]="isLessonCompleted(item.id)">{{ isLessonCompleted(item.id) ? '✓' : item.sequenceNumber }}</span>
@@ -79,18 +79,7 @@
           </ul>
         </aside>
 
-        @if (!userService.selectedUser()) {
-          <div class="locked-state">
-            <div class="lock-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="4" y="11" width="16" height="10" rx="2" />
-                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-              </svg>
-            </div>
-            <h2>Login to see</h2>
-            <p>Select a user from the top right to view the lessons and reading material for this course.</p>
-          </div>
-        } @else if (!enrollment()) {
+        @if (!enrollment()) {
           <div class="locked-state">
             <div class="lock-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">

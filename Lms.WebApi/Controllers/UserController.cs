@@ -1,11 +1,13 @@
 using Lms.WebApi.Data;
 using Lms.WebApi.Dtos;
 using Lms.WebApi.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace Lms.WebApi.Controllers;
 
+[Authorize(Roles = nameof(UserRole.Admin))]
 [ApiController]
 [Route("api/[controller]")]
 public class UserController : ControllerBase
@@ -15,25 +17,6 @@ public class UserController : ControllerBase
     public UserController(AppDbContext db)
     {
         _db = db;
-    }
-
-    [HttpPost]
-    public async Task<ActionResult<GetUserDto>> Create(CreateUserDto dto)
-    {
-        if (await _db.Users.AnyAsync(u => u.Email == dto.Email))
-            return BadRequest("Email already exists");
-
-        var user = new User
-        {
-            Name = dto.Name,
-            Email = dto.Email,
-            Role = dto.Role,
-        };
-        _db.Users.Add(user);
-        await _db.SaveChangesAsync();
-
-        var result = ToDto(user);
-        return CreatedAtAction(nameof(GetById), new { id = user.Id }, result);
     }
 
     [HttpGet]

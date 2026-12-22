@@ -1,0 +1,26 @@
+@if (authService.currentUser(); as user) {
+  <header class="navbar">
+    <div class="navbar-inner">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span class="brand-name">DevLearn</span>
+      </div>
+
+      <nav class="nav-links">
+        <a routerLink="/courses" routerLinkActive="active">Courses</a>
+        <a routerLink="/my-courses" routerLinkActive="active">My Courses</a>
+        @if (authService.isAdmin()) {
+          <a routerLink="/manage-courses" routerLinkActive="active">Create Course</a>
+        }
+      </nav>
+
+      <div class="account">
+        <span class="user-name">{{ user.name }}</span>
+        <span class="role-badge" [class.admin]="authService.isAdmin()">
+          {{ authService.isAdmin() ? 'Admin' : 'Learner' }}
+        </span>
+        <button type="button" class="btn secondary" (click)="logout()">Log out</button>
+      </div>
+    </div>
+  </header>
+}

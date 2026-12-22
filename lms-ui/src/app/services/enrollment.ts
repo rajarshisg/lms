@@ -9,8 +9,8 @@ import { CreateEnrollmentRequest, Enrollment } from '../models/enrollment.model'
 export class EnrollmentService {
   private http = inject(HttpClient);
 
-  getEnrollmentsForUser(userId: string) {
-    return this.http.get<Enrollment[]>(`${config.apiUrl}/api/CourseEnrollment/user/${userId}`);
+  getMyEnrollments() {
+    return this.http.get<Enrollment[]>(`${config.apiUrl}/api/CourseEnrollment/me`);
   }
 
   enroll(request: CreateEnrollmentRequest) {

@@ -1,6 +1,8 @@
 using Lms.WebApi.Data;
 using Lms.WebApi.Dtos;
+using Lms.WebApi.Extensions;
 using Lms.WebApi.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,19 +22,22 @@ public class CourseEnrollmentController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<GetCourseEnrollmentDto>> Create(CreateCourseEnrollmentDto dto)
     {
+        var userId = User.GetUserId();
+
+        // The token can outlive the account it was issued for
+        if (await _db.Users.FindAsync(userId) is null)
+            return Unauthorized();
+
         if (await _db.Courses.FindAsync(dto.CourseId) is null)
             return BadRequest("Course not found");
 
-        if (await _db.Users.FindAsync(dto.UserId) is null)
-            return BadRequest("User not found");
-
-        if (await _db.Enrollments.AnyAsync(e => e.CourseId == dto.CourseId && e.UserId == dto.UserId))
+        if (await _db.Enrollments.AnyAsync(e => e.CourseId == dto.CourseId && e.UserId == userId))
             return BadRequest("Course enrollment already exists");
 
         var enrollment = new Enrollment
         {
             CourseId = dto.CourseId,
-            UserId = dto.UserId,
+            UserId = userId,
             IsCompleted = false,
             EnrolledAt = DateTime.UtcNow,
         };
@@ -46,9 +51,11 @@ public class CourseEnrollmentController : ControllerBase
     [HttpGet("{id}")]
     public async Task<ActionResult<GetCourseEnrollmentDto>> GetById(Guid id)
     {
+        var userId = User.GetUserId();
+
         var enrollment = await _db.Enrollments
             .AsNoTracking()
-            .Where(e => e.Id == id)
+            .Where(e => e.Id == id && e.UserId == userId)
             .Select(e => new GetCourseEnrollmentDto(e.Id, e.CourseId, e.UserId, e.IsCompleted, e.EnrolledAt, e.CompletedAt))
             .FirstOrDefaultAsync();
 
@@ -58,11 +65,10 @@ public class CourseEnrollmentController : ControllerBase
         return Ok(enrollment);
     }
 
-    [HttpGet("user/{userId}")]
-    public async Task<ActionResult<IEnumerable<GetCourseEnrollmentDto>>> GetByUserId(Guid userId)
+    [HttpGet("me")]
+    public async Task<ActionResult<IEnumerable<GetCourseEnrollmentDto>>> GetMine()
     {
-        if (await _db.Users.FindAsync(userId) is null)
-            return NotFound("User not found");
+        var userId = User.GetUserId();
 
         var enrollments = await _db.Enrollments
             .AsNoTracking()
@@ -74,6 +80,7 @@ public class CourseEnrollmentController : ControllerBase
         return Ok(enrollments);
     }
 
+    [Authorize(Roles = nameof(UserRole.Admin))]
     [HttpGet("course/{courseId}")]
     public async Task<ActionResult<IEnumerable<GetCourseEnrollmentDto>>> GetByCourseId(Guid courseId)
     {
@@ -93,7 +100,7 @@ public class CourseEnrollmentController : ControllerBase
     [HttpPost("{id}/complete")]
     public async Task<ActionResult<GetCourseEnrollmentDto>> Complete(Guid id)
     {
-        var enrollment = await _db.Enrollments.FindAsync(id);
+        var enrollment = await FindOwnEnrollmentAsync(id);
         if (enrollment is null)
             return NotFound();
 
@@ -112,13 +119,19 @@ public class CourseEnrollmentController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(Guid id)
     {
-        var enrollment = await _db.Enrollments.FindAsync(id);
+        var enrollment = await FindOwnEnrollmentAsync(id);
         if (enrollment is null)
             return NotFound();
 
         _db.Enrollments.Remove(enrollment);
         await _db.SaveChangesAsync();
         return NoContent();
+    }
+
+    private Task<Enrollment?> FindOwnEnrollmentAsync(Guid id)
+    {
+        var userId = User.GetUserId();
+        return _db.Enrollments.FirstOrDefaultAsync(e => e.Id == id && e.UserId == userId);
     }
 
     private static GetCourseEnrollmentDto ToDto(Enrollment enrollment) =>

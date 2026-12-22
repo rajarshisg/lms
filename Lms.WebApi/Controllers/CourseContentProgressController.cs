@@ -1,5 +1,6 @@
 using Lms.WebApi.Data;
 using Lms.WebApi.Dtos;
+using Lms.WebApi.Extensions;
 using Lms.WebApi.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -20,7 +21,10 @@ public class CourseContentProgressController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<GetCourseContentProgressDto>> Create(CreateCourseContentProgressDto dto)
     {
-        var enrollment = await _db.Enrollments.FindAsync(dto.EnrollmentId);
+        var userId = User.GetUserId();
+
+        var enrollment = await _db.Enrollments
+            .FirstOrDefaultAsync(e => e.Id == dto.EnrollmentId && e.UserId == userId);
         if (enrollment is null)
             return BadRequest("Enrollment not found");
 
@@ -52,9 +56,11 @@ public class CourseContentProgressController : ControllerBase
     [HttpGet("{id}")]
     public async Task<ActionResult<GetCourseContentProgressDto>> GetById(Guid id)
     {
+        var userId = User.GetUserId();
+
         var courseContentProgress = await _db.CourseContentProgresses
             .AsNoTracking()
-            .FirstOrDefaultAsync(cp => cp.Id == id);
+            .FirstOrDefaultAsync(cp => cp.Id == id && cp.Enrollment.UserId == userId);
 
         if (courseContentProgress is null)
             return NotFound();
@@ -67,9 +73,14 @@ public class CourseContentProgressController : ControllerBase
         [FromQuery] Guid enrollmentId,
         [FromQuery] Guid courseContentId)
     {
+        var userId = User.GetUserId();
+
         var courseContentProgress = await _db.CourseContentProgresses
             .AsNoTracking()
-            .FirstOrDefaultAsync(cp => cp.EnrollmentId == enrollmentId && cp.CourseContentId == courseContentId);
+            .FirstOrDefaultAsync(cp =>
+                cp.EnrollmentId == enrollmentId &&
+                cp.CourseContentId == courseContentId &&
+                cp.Enrollment.UserId == userId);
 
         if (courseContentProgress is null)
             return NotFound();
@@ -77,9 +88,11 @@ public class CourseContentProgressController : ControllerBase
         return Ok(ToDto(courseContentProgress));
     }
 
-    [HttpGet("user/{userId}/course/{courseId}")]
-    public async Task<ActionResult<IEnumerable<GetCourseContentProgressDto>>> GetByUserAndCourse(Guid userId, Guid courseId)
+    [HttpGet("me/course/{courseId}")]
+    public async Task<ActionResult<IEnumerable<GetCourseContentProgressDto>>> GetMineByCourse(Guid courseId)
     {
+        var userId = User.GetUserId();
+
         var enrollment = await _db.Enrollments
             .AsNoTracking()
             .FirstOrDefaultAsync(e => e.UserId == userId && e.CourseId == courseId);
@@ -107,7 +120,10 @@ public class CourseContentProgressController : ControllerBase
     [HttpPut("{id}")]
     public async Task<ActionResult<GetCourseContentProgressDto>> Update(Guid id, UpdateCourseContentProgressDto dto)
     {
-        var courseContentProgress = await _db.CourseContentProgresses.FindAsync(id);
+        var userId = User.GetUserId();
+
+        var courseContentProgress = await _db.CourseContentProgresses
+            .FirstOrDefaultAsync(cp => cp.Id == id && cp.Enrollment.UserId == userId);
         if (courseContentProgress is null)
             return NotFound();
 

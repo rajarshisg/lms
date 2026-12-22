@@ -42,6 +42,12 @@
                   "maximumError": "12kB"
                 }
               ],
+              "fileReplacements": [
+                {
+                  "replace": "src/config/index.ts",
+                  "with": "src/config/index.prod.ts"
+                }
+              ],
               "outputHashing": "all"
             },
             "development": {

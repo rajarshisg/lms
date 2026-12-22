@@ -1,11 +1,21 @@
 {
   "info": {
     "name": "LMS API",
-    "description": "Local LMS API tests.\n\n1. Start SQL Server: docker compose up -d\n2. Apply schema: dotnet ef database update (from Lms.WebApi)\n3. Run the API: dotnet run --launch-profile http (http://localhost:3000)\n4. Import this collection in Postman\n5. Run folders top to bottom, or send requests in this order: Users -> Courses -> Course Contents -> Enrollments\n\nCreate requests save ids into collection variables: userId, courseId, contentId, enrollmentId.\n\nUserRole is numeric by default: 0 = Learner, 1 = Admin.\n\nIf you re-run Create user, change the email. Emails must be unique.",
+    "description": "Local LMS API tests.\n\n1. Start SQL Server: docker compose up -d\n2. Apply schema: dotnet ef database update (from Lms.WebApi)\n3. Run the API: dotnet run --launch-profile http (http://localhost:3000)\n4. Import this collection in Postman\n5. Run folders top to bottom, or send requests in this order: Auth -> Users -> Courses -> Course Contents -> Enrollments\n\nAuth: requests use {{token}} (learner) by default. The Users folder and admin-only requests use {{adminToken}}. The API reads the caller from the token, so no request sends a userId for enrollments or progress.\n\nCreate requests save ids into collection variables: userId, courseId, contentId, enrollmentId.\n\nUserRole is numeric by default: 0 = Learner, 1 = Admin.\n\nIf you re-run Register, change the authEmail variable. Emails must be unique.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{token}}", "type": "string" }
+    ]
   },
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "token", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "myUserId", "value": "" },
+    { "key": "authEmail", "value": "auth.learner@example.com" },
     { "key": "userId", "value": "" },
     { "key": "courseId", "value": "" },
     { "key": "contentId", "value": "" },
@@ -15,10 +25,213 @@
   ],
   "item": [
     {
-      "name": "Users",
+      "name": "Auth",
       "item": [
         {
-          "name": "Create user",
+          "name": "Me (no token -> 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Unauthorized', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/Auth/me"
+          }
+        },
+        {
+          "name": "Register",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Created', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test('Has id', () => pm.expect(json.id).to.be.a('string'));",
+                  "pm.test('No passwordHash leaked', () => pm.expect(json.passwordHash).to.be.undefined);",
+                  "pm.test('Role is Learner (0)', () => pm.expect(json.role).to.eql(0));",
+                  "pm.collectionVariables.set('userId', json.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Auth Learner\",\n  \"email\": \"{{authEmail}}\",\n  \"password\": \"StrongPass123!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/Auth/register"
+          }
+        },
+        {
+          "name": "Register (duplicate -> 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Bad request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Auth Learner\",\n  \"email\": \"{{authEmail}}\",\n  \"password\": \"StrongPass123!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/Auth/register"
+          }
+        },
+        {
+          "name": "Login (wrong password -> 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Unauthorized', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{authEmail}}\",\n  \"password\": \"WrongPass!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/Auth/login"
+          }
+        },
+        {
+          "name": "Login (saves token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Has token', () => pm.expect(json.token).to.be.a('string'));",
+                  "pm.collectionVariables.set('token', json.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{authEmail}}\",\n  \"password\": \"StrongPass123!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/Auth/login"
+          }
+        },
+        {
+          "name": "Me (with Bearer token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Matches email', () => pm.expect(json.email).to.eql(pm.collectionVariables.get('authEmail')));",
+                  "pm.collectionVariables.set('myUserId', json.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/Auth/me"
+          }
+        },
+        {
+          "name": "Login as admin (saves adminToken)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('OK', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('adminToken', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@devlearn.com\",\n  \"password\": \"admin\"\n}"
+            },
+            "url": "{{baseUrl}}/api/Auth/login"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "description": "Admin only. Uses {{adminToken}}.",
+      "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+      "item": [
+        {
+          "name": "List users as learner (-> 403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/User"
+          }
+        },
+        {
+          "name": "Register second user",
           "event": [
             {
               "listen": "test",
@@ -34,14 +247,15 @@
             }
           ],
           "request": {
+            "auth": { "type": "noauth" },
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Ada Learner\",\n  \"email\": \"ada.learner@example.com\",\n  \"role\": 0\n}"
+              "raw": "{\n  \"name\": \"Ada Learner\",\n  \"email\": \"ada.learner@example.com\",\n  \"password\": \"StrongPass123!\"\n}"
             },
-            "url": "{{baseUrl}}/api/User",
-            "description": "Creates a learner. role: 0 = Learner, 1 = Admin. Email must be unique."
+            "url": "{{baseUrl}}/api/Auth/register",
+            "description": "All accounts are created through register, always as a Learner. An admin can change the role with Update user."
           }
         },
         {
@@ -347,7 +561,7 @@
       "name": "Enrollments",
       "item": [
         {
-          "name": "Enroll user in course",
+          "name": "Enroll me in course",
           "event": [
             {
               "listen": "test",
@@ -356,6 +570,7 @@
                 "exec": [
                   "pm.test('Created', () => pm.response.to.have.status(201));",
                   "const json = pm.response.json();",
+                  "pm.test('Enrolled the token user', () => pm.expect(json.userId).to.eql(pm.collectionVariables.get('myUserId')));",
                   "pm.collectionVariables.set('enrollmentId', json.id);"
                 ]
               }
@@ -366,7 +581,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"courseId\": \"{{courseId}}\",\n  \"userId\": \"{{userId}}\"\n}"
+              "raw": "{\n  \"courseId\": \"{{courseId}}\"\n}"
             },
             "url": "{{baseUrl}}/api/CourseEnrollment"
           }
@@ -407,20 +622,21 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"courseId\": \"{{courseId}}\",\n  \"userId\": \"{{userId}}\"\n}"
+              "raw": "{\n  \"courseId\": \"{{courseId}}\"\n}"
             },
             "url": "{{baseUrl}}/api/CourseEnrollment"
           }
         },
         {
-          "name": "Enroll missing user",
+          "name": "Enroll with spoofed userId (ignored -> 400 duplicate)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Bad request', () => pm.response.to.have.status(400));"
+                  "pm.test('Bad request', () => pm.response.to.have.status(400));",
+                  "pm.test('Still treated as me', () => pm.expect(pm.response.text()).to.include('already exists'));"
                 ]
               }
             }
@@ -433,6 +649,81 @@
               "raw": "{\n  \"courseId\": \"{{courseId}}\",\n  \"userId\": \"{{missingId}}\"\n}"
             },
             "url": "{{baseUrl}}/api/CourseEnrollment"
+          }
+        },
+        {
+          "name": "Get my enrollments",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('OK', () => pm.response.to.have.status(200));",
+                  "pm.test('All mine', () => pm.response.json().forEach(e => pm.expect(e.userId).to.eql(pm.collectionVariables.get('myUserId'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/CourseEnrollment/me"
+          }
+        },
+        {
+          "name": "Get someone else's enrollment (-> 404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Not found', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/CourseEnrollment/{{enrollmentId}}"
+          }
+        },
+        {
+          "name": "Get course enrollments as learner (-> 403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/CourseEnrollment/course/{{courseId}}"
+          }
+        },
+        {
+          "name": "Get course enrollments as admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/CourseEnrollment/course/{{courseId}}"
           }
         },
         {
@@ -453,7 +744,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"courseId\": \"{{missingId}}\",\n  \"userId\": \"{{userId}}\"\n}"
+              "raw": "{\n  \"courseId\": \"{{missingId}}\"\n}"
             },
             "url": "{{baseUrl}}/api/CourseEnrollment"
           }
@@ -526,7 +817,7 @@
           }
         },
         {
-          "name": "Get user progress by course",
+          "name": "Get my progress by course",
           "event": [
             {
               "listen": "test",
@@ -541,7 +832,7 @@
           ],
           "request": {
             "method": "GET",
-            "url": "{{baseUrl}}/api/CourseContentProgress/user/{{userId}}/course/{{courseId}}"
+            "url": "{{baseUrl}}/api/CourseContentProgress/me/course/{{courseId}}"
           }
         },
         {
@@ -565,7 +856,31 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"courseContentId\": \"{{contentId}}\",\n  \"enrollmentId\": \"{{enrollmentId}}\",\n  \"status\": 2\n}"
+              "raw": "{\n  \"status\": 2\n}"
+            },
+            "url": "{{baseUrl}}/api/CourseContentProgress/{{progressId}}"
+          }
+        },
+        {
+          "name": "Update someone else's progress (-> 404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Not found', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courseContentId\": \"{{contentId}}\",\n  \"enrollmentId\": \"{{enrollmentId}}\",\n  \"status\": 0\n}"
             },
             "url": "{{baseUrl}}/api/CourseContentProgress/{{progressId}}"
           }
@@ -649,6 +964,7 @@
             }
           ],
           "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
             "method": "DELETE",
             "url": "{{baseUrl}}/api/User/{{userId}}"
           }
@@ -667,6 +983,7 @@
             }
           ],
           "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
             "method": "GET",
             "url": "{{baseUrl}}/api/User/{{userId}}"
           }

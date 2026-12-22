@@ -1,13 +1,13 @@
-import { Component, computed, effect, inject, input, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CourseService } from '../../services/course';
-import { UserService } from '../../services/user';
+import { AuthService } from '../../services/auth';
 import {
   CourseContentItem,
   CourseDetails as CourseDetailsModel,
 } from '../../models/course.model';
 import { EnrollmentService } from '../../services/enrollment';
-import { CreateEnrollmentRequest, Enrollment } from '../../models/enrollment.model';
+import { Enrollment } from '../../models/enrollment.model';
 import { ProgressService } from '../../services/progress';
 import {
   CourseContentProgress,
@@ -22,10 +22,10 @@ import { AddLessonForm } from '../../components/add-lesson-form/add-lesson-form'
   styleUrl: './course-details.css',
 })
 export class CourseDetailsPage implements OnInit {
-  protected courseService = inject(CourseService);
-  protected enrollmentService = inject(EnrollmentService);
-  protected progressService = inject(ProgressService);
-  protected userService = inject(UserService);
+  private courseService = inject(CourseService);
+  private enrollmentService = inject(EnrollmentService);
+  private progressService = inject(ProgressService);
+  protected authService = inject(AuthService);
   protected course = signal<CourseDetailsModel | null>(null);
   protected enrollment = signal<Enrollment | null>(null);
   protected progresses = signal<CourseContentProgress[]>([]);
@@ -79,38 +79,15 @@ export class CourseDetailsPage implements OnInit {
       this.course.set(course);
       this.activeIndex.set(0);
     });
-  }
 
-  constructor() {
-    effect(() => {
-      const user = this.userService.selectedUser();
-      if (!user) {
-        this.enrollment.set(null);
-        return;
-      }
+    this.enrollmentService.getMyEnrollments().subscribe((enrollments) => {
+      const match = enrollments.find((e) => e.courseId === this.courseId());
+      if (!match) return;
 
-      this.enrollmentService.getEnrollmentsForUser(user.id).subscribe((enrollments) => {
-        const match = enrollments.find((e) => e.courseId === this.courseId()) ?? null;
-        this.enrollment.set(match);
-      });
-    });
-
-    effect(() => {
-      const enrollment = this.enrollment();
-      if (!enrollment) {
-        this.progresses.set([]);
-        return;
-      }
-
-      const user = this.userService.selectedUser();
-      if (!user) return;
-
+      this.enrollment.set(match);
       this.progressService
-        .getProgressForUserCourse(user.id, this.courseId())
-        .subscribe({
-          next: (progresses) => this.progresses.set(progresses),
-          error: () => this.progresses.set([]),
-        });
+        .getMyProgress(this.courseId())
+        .subscribe((progresses) => this.progresses.set(progresses));
     });
   }
 
@@ -151,15 +128,7 @@ export class CourseDetailsPage implements OnInit {
   }
 
   protected enroll() {
-    const user = this.userService.selectedUser();
-    if (!user) return;
-
-    const createEnrollment: CreateEnrollmentRequest = {
-      courseId: this.courseId(),
-      userId: user.id,
-    };
-
-    this.enrollmentService.enroll(createEnrollment).subscribe((enrollment) => {
+    this.enrollmentService.enroll({ courseId: this.courseId() }).subscribe((enrollment) => {
       this.enrollment.set(enrollment);
     });
   }
@@ -170,6 +139,7 @@ export class CourseDetailsPage implements OnInit {
 
     this.enrollmentService.unenroll(current.id).subscribe(() => {
       this.enrollment.set(null);
+      this.progresses.set([]);
     });
   }
 
@@ -178,21 +148,18 @@ export class CourseDetailsPage implements OnInit {
     const lesson = this.activeContent();
     if (!enrollment || !lesson || this.activeLessonCompleted()) return;
 
-    const request = {
-      courseContentId: lesson.id,
-      enrollmentId: enrollment.id,
-      status: CourseContentProgressStatus.Completed,
-    };
-
+    const status = CourseContentProgressStatus.Completed;
     const existing = this.progresses().find((p) => p.courseContentId === lesson.id);
     if (existing) {
-      this.progressService.updateProgress(existing.id, request).subscribe((updated) => {
+      this.progressService.updateProgress(existing.id, { status }).subscribe((updated) => {
         this.progresses.update((list) => list.map((p) => (p.id === updated.id ? updated : p)));
       });
     } else {
-      this.progressService.createProgress(request).subscribe((created) => {
-        this.progresses.update((list) => [...list, created]);
-      });
+      this.progressService
+        .createProgress({ courseContentId: lesson.id, enrollmentId: enrollment.id, status })
+        .subscribe((created) => {
+          this.progresses.update((list) => [...list, created]);
+        });
     }
   }
 

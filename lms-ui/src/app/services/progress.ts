@@ -3,7 +3,8 @@ import { inject, Injectable } from '@angular/core';
 import { config } from '../../config';
 import {
   CourseContentProgress,
-  SaveCourseContentProgressRequest,
+  CreateCourseContentProgressRequest,
+  UpdateCourseContentProgressRequest,
 } from '../models/progress.model';
 
 @Injectable({
@@ -12,20 +13,20 @@ import {
 export class ProgressService {
   private http = inject(HttpClient);
 
-  getProgressForUserCourse(userId: string, courseId: string) {
+  getMyProgress(courseId: string) {
     return this.http.get<CourseContentProgress[]>(
-      `${config.apiUrl}/api/CourseContentProgress/user/${userId}/course/${courseId}`,
+      `${config.apiUrl}/api/CourseContentProgress/me/course/${courseId}`,
     );
   }
 
-  createProgress(request: SaveCourseContentProgressRequest) {
+  createProgress(request: CreateCourseContentProgressRequest) {
     return this.http.post<CourseContentProgress>(
       `${config.apiUrl}/api/CourseContentProgress`,
       request,
     );
   }
 
-  updateProgress(progressId: string, request: SaveCourseContentProgressRequest) {
+  updateProgress(progressId: string, request: UpdateCourseContentProgressRequest) {
     return this.http.put<CourseContentProgress>(
       `${config.apiUrl}/api/CourseContentProgress/${progressId}`,
       request,

@@ -8,11 +8,7 @@ public record CreateCourseContentProgressDto(
     CourseContentProgressStatus Status
 );
 
-public record UpdateCourseContentProgressDto(
-    Guid CourseContentId,
-    Guid EnrollmentId,
-    CourseContentProgressStatus Status
-);
+public record UpdateCourseContentProgressDto(CourseContentProgressStatus Status);
 
 public record GetCourseContentProgressDto(
     Guid Id,

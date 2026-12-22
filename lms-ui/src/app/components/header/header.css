@@ -1,10 +1,14 @@
+:host {
+  display: block;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
 .navbar {
   background: rgba(15, 23, 42, 0.88);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid #1e293b;
-  position: sticky;
-  top: 0;
-  z-index: 10;
 }
 
 .navbar-inner {
@@ -64,42 +68,17 @@
   background: rgba(99, 102, 241, 0.15);
 }
 
-.switcher {
+.account {
   display: flex;
   align-items: center;
   gap: 0.75rem;
   flex-wrap: wrap;
 }
 
-.switcher-label {
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: #94a3b8;
-}
-
-.switcher-select {
-  appearance: none;
-  background-color: #1e293b;
-  border: 1px solid #334155;
-  border-radius: 0.5rem;
-  padding: 0.5rem 2rem 0.5rem 0.75rem;
+.user-name {
   font-size: 0.875rem;
-  color: #f1f5f9;
-  cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.5rem center;
-}
-
-.switcher-select:hover {
-  border-color: #475569;
-}
-
-.switcher-select:focus {
-  outline: none;
-  border-color: #818cf8;
-  box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.2);
+  font-weight: 500;
+  color: #e2e8f0;
 }
 
 .role-badge {

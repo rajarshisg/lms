@@ -9,5 +9,4 @@ export interface Enrollment {
 
 export interface CreateEnrollmentRequest {
   courseId: string;
-  userId: string;
 }

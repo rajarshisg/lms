@@ -3,8 +3,6 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { CourseService } from '../../services/course';
-import { UserService } from '../../services/user';
-
 @Component({
   selector: 'app-manage-courses',
   imports: [RouterLink, ReactiveFormsModule],
@@ -15,8 +13,6 @@ export class ManageCourses {
   private fb = inject(FormBuilder);
   private router = inject(Router);
   private courseService = inject(CourseService);
-  protected userService = inject(UserService);
-
   protected saving = signal(false);
   protected errorMessage = signal<string | null>(null);
 

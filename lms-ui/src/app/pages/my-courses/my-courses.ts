@@ -1,8 +1,7 @@
-import { Component, computed, effect, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CourseService } from '../../services/course';
 import { EnrollmentService } from '../../services/enrollment';
-import { UserService } from '../../services/user';
 import { CourseListItem } from '../../models/course.model';
 import { Enrollment } from '../../models/enrollment.model';
 
@@ -15,12 +14,10 @@ interface MyCourseItem {
   selector: 'app-my-courses',
   imports: [RouterLink],
   templateUrl: './my-courses.html',
-  styleUrl: './my-courses.css',
 })
 export class MyCourses implements OnInit {
-  protected courseService = inject(CourseService);
-  protected enrollmentService = inject(EnrollmentService);
-  protected userService = inject(UserService);
+  private courseService = inject(CourseService);
+  private enrollmentService = inject(EnrollmentService);
 
   protected courses = signal<CourseListItem[]>([]);
   protected enrollments = signal<Enrollment[]>([]);
@@ -34,22 +31,9 @@ export class MyCourses implements OnInit {
   });
 
   ngOnInit() {
-    this.courseService.getCourses().subscribe((courses) => {
-      this.courses.set(courses);
-    });
-  }
-
-  constructor() {
-    effect(() => {
-      const user = this.userService.selectedUser();
-      if (!user) {
-        this.enrollments.set([]);
-        return;
-      }
-
-      this.enrollmentService.getEnrollmentsForUser(user.id).subscribe((enrollments) => {
-        this.enrollments.set(enrollments);
-      });
-    });
+    this.courseService.getCourses().subscribe((courses) => this.courses.set(courses));
+    this.enrollmentService
+      .getMyEnrollments()
+      .subscribe((enrollments) => this.enrollments.set(enrollments));
   }
 }
