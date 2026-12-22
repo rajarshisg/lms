@@ -1,0 +1,50 @@
+<section class="container">
+  <a class="back-link" routerLink="/courses">← Back to courses</a>
+
+  @if (!userService.isAdmin()) {
+    <div class="empty-state">
+      <h2>Admin access required</h2>
+      <p>Switch to an Admin user from the top right to create courses.</p>
+    </div>
+  } @else {
+    <div class="form-card">
+      <div class="form-header">
+        <h1>Create a New Course</h1>
+        <p>Add a course title and description. You can add lessons right after creating it.</p>
+      </div>
+
+      <form class="course-form" [formGroup]="createForm" (ngSubmit)="createCourse()">
+        <div class="field">
+          <label for="title">Course Title</label>
+          <input
+            id="title"
+            type="text"
+            formControlName="title"
+            placeholder="e.g. Docker & Kubernetes Fundamentals"
+          />
+        </div>
+
+        <div class="field">
+          <label for="description">Description</label>
+          <textarea
+            id="description"
+            rows="4"
+            formControlName="description"
+            placeholder="What will learners build or understand by the end of this course?"
+          ></textarea>
+        </div>
+
+        @if (errorMessage(); as message) {
+          <p class="form-error" role="alert">{{ message }}</p>
+        }
+
+        <div class="form-actions">
+          <a class="btn secondary" routerLink="/courses">Cancel</a>
+          <button type="submit" class="btn primary" [disabled]="createForm.invalid || saving()">
+            {{ saving() ? 'Creating...' : 'Create Course' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+</section>

@@ -1,0 +1,32 @@
+<section class="container">
+  <div class="page-header">
+    <div>
+      <h1>Courses</h1>
+      <p class="subtitle">Browse available courses and start learning.</p>
+    </div>
+    <span class="count-pill">{{ courses().length }} courses</span>
+  </div>
+
+  <div class="course-grid">
+    @for (course of courses(); track course.id) {
+      <a class="course-card" [routerLink]="['/courses', course.id]">
+        <div class="course-card-body">
+          <h2>{{ course.title }}</h2>
+          <p>{{ course.description }}</p>
+        </div>
+        <div class="course-card-footer">
+          @if (isCompleted(course.id)) {
+            <span class="status-pill completed">Completed ✓</span>
+          } @else if (isEnrolled(course.id)) {
+            <span class="status-pill enrolled">Enrolled ✓</span>
+          }
+          <span class="view-link">View course →</span>
+        </div>
+      </a>
+    } @empty {
+      <div class="empty-state">
+        <p>No courses available yet.</p>
+      </div>
+    }
+  </div>
+</section>

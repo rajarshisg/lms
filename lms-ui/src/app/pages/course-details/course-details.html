@@ -1,0 +1,170 @@
+<section class="container">
+  <a class="back-link" routerLink="/courses">← Back to courses</a>
+
+  @if (course(); as c) {
+    <header class="course-hero">
+      <div class="course-hero-text">
+        <h1>{{ c.title }}</h1>
+        <p>{{ c.description }}</p>
+      </div>
+      <div class="course-hero-actions">
+        <div class="course-meta">
+          <span class="meta-pill">{{ c.contents.length }} lessons</span>
+          <span class="meta-pill">{{ totalDuration() }} min total</span>
+          @if (enrollment(); as e) {
+            <span class="meta-pill enrolled">
+              {{ e.isCompleted ? 'Completed ✓' : 'Enrolled ✓' }}
+            </span>
+          }
+        </div>
+      </div>
+      @if (enrollment(); as e) {
+        <div class="enrollment-actions">
+          @if (!e.isCompleted) {
+            <button
+              type="button"
+              class="nav-btn primary"
+              [disabled]="!allMandatoryCompleted()"
+              (click)="completeCourse()"
+            >
+              Complete course
+            </button>
+          }
+          <button type="button" class="nav-btn danger" (click)="unenroll()">Unenroll</button>
+        </div>
+      }
+    </header>
+
+    @if (userService.isAdmin()) {
+      @if (showAddLesson()) {
+        <app-add-lesson-form
+          [courseId]="c.id"
+          [nextSequence]="nextSequence()"
+          (created)="onLessonCreated($event)"
+          (cancelled)="showAddLesson.set(false)"
+        />
+      } @else {
+        <div class="admin-bar">
+          <button type="button" class="nav-btn primary" (click)="showAddLesson.set(true)">
+            + Add Lesson
+          </button>
+        </div>
+      }
+    }
+
+    @if (c.contents.length > 0) {
+      <div class="lms-layout">
+        <aside class="curriculum">
+          <div class="curriculum-header">Course Curriculum</div>
+          <ul class="lesson-list">
+            @for (item of c.contents; track item.id; let i = $index) {
+              <li>
+                <button
+                  type="button"
+                  class="lesson-btn"
+                  [class.active]="!!userService.selectedUser() && !!enrollment() && i === activeIndex()"
+                  [disabled]="!userService.selectedUser() || !enrollment()"
+                  (click)="selectLesson(i)"
+                >
+                  <span class="lesson-num" [class.done]="isLessonCompleted(item.id)">{{ isLessonCompleted(item.id) ? '✓' : item.sequenceNumber }}</span>
+                  <span class="lesson-info">
+                    <span class="lesson-title">{{ item.title }}</span>
+                    <span class="lesson-sub">
+                      {{ item.duration }} min · {{ item.mandatory ? 'Mandatory' : 'Optional' }}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            }
+          </ul>
+        </aside>
+
+        @if (!userService.selectedUser()) {
+          <div class="locked-state">
+            <div class="lock-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="11" width="16" height="10" rx="2" />
+                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+              </svg>
+            </div>
+            <h2>Login to see</h2>
+            <p>Select a user from the top right to view the lessons and reading material for this course.</p>
+          </div>
+        } @else if (!enrollment()) {
+          <div class="locked-state">
+            <div class="lock-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="11" width="16" height="10" rx="2" />
+                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+              </svg>
+            </div>
+            <h2>Enroll to see</h2>
+            <p>Enroll in this course to unlock the lessons and reading material.</p>
+            <button type="button" class="nav-btn primary" (click)="enroll()">Enroll</button>
+          </div>
+        } @else if (activeContent(); as lesson) {
+          <article class="reader">
+            <div class="reader-top">
+              <span class="lesson-kicker">Lesson {{ lesson.sequenceNumber }} of {{ c.contents.length }}</span>
+              <div class="reader-badges">
+                <span class="badge">{{ lesson.duration }} min read</span>
+                @if (lesson.mandatory) {
+                  <span class="badge mandatory">Mandatory</span>
+                } @else {
+                  <span class="badge optional">Optional</span>
+                }
+                @if (activeLessonCompleted()) {
+                  <span class="badge completed">Completed ✓</span>
+                }
+              </div>
+            </div>
+
+            <h2 class="reader-title">{{ lesson.title }}</h2>
+
+            <div class="reader-body">
+              {{ lesson.content }}
+            </div>
+
+            <div class="mark-complete-row">
+              <button
+                type="button"
+                class="nav-btn primary"
+                [disabled]="activeLessonCompleted()"
+                (click)="markCurrentAsComplete()"
+              >
+                {{ activeLessonCompleted() ? 'Lesson completed ✓' : 'Mark as complete' }}
+              </button>
+            </div>
+
+            <footer class="reader-footer">
+              <button
+                type="button"
+                class="nav-btn"
+                [disabled]="activeIndex() === 0"
+                (click)="prevLesson()"
+              >
+                ← Previous
+              </button>
+              <button
+                type="button"
+                class="nav-btn primary"
+                [disabled]="activeIndex() === c.contents.length - 1"
+                (click)="nextLesson()"
+              >
+                Next lesson →
+              </button>
+            </footer>
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="empty-state">
+        <p>This course doesn't have any reading material yet.</p>
+      </div>
+    }
+  } @else {
+    <div class="empty-state">
+      <p>Loading course...</p>
+    </div>
+  }
+</section>

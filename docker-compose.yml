@@ -1,0 +1,14 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: lms-sqlserver
+    environment:
+      ACCEPT_EULA: "Y" # Accept the End User License Agreement
+      MSSQL_SA_PASSWORD: "Admin@123" # Set the password for the SQL Server
+    ports:
+      - "1433:1433"
+    volumes:
+      - lms_sql_data:/var/opt/mssql
+
+volumes:
+  lms_sql_data:

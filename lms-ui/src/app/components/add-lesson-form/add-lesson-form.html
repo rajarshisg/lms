@@ -1,0 +1,50 @@
+<form class="lesson-form" [formGroup]="lessonForm" (ngSubmit)="save()">
+  <h2>Add a lesson</h2>
+
+  <div class="field">
+    <label for="lesson-title">Title</label>
+    <input
+      id="lesson-title"
+      type="text"
+      formControlName="title"
+      placeholder="e.g. Introduction to Containers"
+    />
+  </div>
+
+  <div class="field">
+    <label for="lesson-content">Reading material</label>
+    <textarea
+      id="lesson-content"
+      rows="8"
+      formControlName="content"
+      placeholder="Write the lesson here. Line breaks are kept."
+    ></textarea>
+  </div>
+
+  <div class="field-row">
+    <div class="field">
+      <label for="lesson-duration">Duration (minutes)</label>
+      <input id="lesson-duration" type="number" min="1" step="1" formControlName="duration" />
+    </div>
+    <div class="field">
+      <label for="lesson-sequence">Lesson number</label>
+      <input id="lesson-sequence" type="number" min="1" step="1" formControlName="sequenceNumber" />
+    </div>
+  </div>
+
+  <label class="checkbox">
+    <input type="checkbox" formControlName="mandatory" />
+    Mandatory to complete the course
+  </label>
+
+  @if (errorMessage(); as message) {
+    <p class="form-error" role="alert">{{ message }}</p>
+  }
+
+  <div class="form-actions">
+    <button type="button" class="btn secondary" (click)="cancelled.emit()">Cancel</button>
+    <button type="submit" class="btn primary" [disabled]="lessonForm.invalid || saving()">
+      {{ saving() ? 'Adding...' : 'Add Lesson' }}
+    </button>
+  </div>
+</form>
